@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Resource Allocator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #222;
+    }
+
+    header {
+      background: linear-gradient(135deg, #d32f2f, #ff5252);
+      color: white;
+      text-align: center;
+      padding: 30px 20px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    header h1 {
+      font-size: 36px;
+      margin-bottom: 5px;
+    }
+
+    header p {
+      font-size: 16px;
+      opacity: 0.95;
+    }
+
+    .top-bar {
+      background: white;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .user-info {
+      font-weight: bold;
+      color: #d32f2f;
+    }
+
+    nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: white;
+      padding: 15px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      position: sticky;
+      top: 50px;
+      z-index: 99;
+    }
+
+    nav button {
+      background: #d32f2f;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+
+    nav button:hover {
+      background: #b71c1c;
+    }
+
+    nav button.active {
+      background: #2e7d32;
+    }
+
+    .container {
+      width: 95%;
+      max-width: 1200px;
+      margin: 25px auto;
+    }
+
+    .section {
+      display: none;
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+      margin-bottom: 25px;
+    }
+
+    .section.active {
+      display: block;
+      animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    h2 {
+      color: #d32f2f;
+      margin-bottom: 18px;
+      font-size: 28px;
+    }
+
+    h3 {
+      margin-bottom: 12px;
+      color: #333;
+      font-size: 18px;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #d32f2f;
+      box-shadow: 0 0 5px rgba(211, 47, 47, 0.3);
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 20px;
+      border-radius: 8px;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      margin-top: 10px;
+      margin-right: 8px;
+      transition: all 0.3s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-red { background: #d32f2f; }
+    .btn-red:hover { background: #b71c1c; }
+    .btn-blue { background: #1976d2; }
+    .btn-blue:hover { background: #1565c0; }
+    .btn-green { background: #2e7d32; }
+    .btn-green:hover { background: #1b5e20; }
+    .btn-orange { background: #f57c00; }
+    .btn-orange:hover { background: #e65100; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: #fafafa;
+      border: 1px solid #e0e0e0;
+      padding: 18px;
+      border-radius: 12px;
+      margin-top: 15px;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .result-card {
+      border: 2px solid #ddd;
+      background: #fcfcfc;
+      padding: 16px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      border-left: 4px solid #d32f2f;
+    }
+
+    .alert {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      font-weight: 500;
+    }
+
+    .alert-success {
+      background: #c8e6c9;
+      color: #1b5e20;
+      border-left: 4px solid #2e7d32;
+    }
+
+    .alert-danger {
+      background: #ffcdd2;
+      color: #b71c1c;
+      border-left: 4px solid #d32f2f;
+    }
+
+    .alert-warning {
+      background: #fff3cd;
+      color: #856404;
+      border-left: 4px solid #f57c00;
+    }
+
+    .alert-info {
+      background: #bbdefb;
+      color: #0d47a1;
+      border-left: 4px solid #1976d2;
+    }
+
+    .auth-container {
+      max-width: 500px;
+      margin: 50px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .auth-tabs button {
+      flex: 1;
+      padding: 12px;
+      background: #eee;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      border-radius: 8px 8px 0 0;
+      transition: all 0.3s;
+    }
+
+    .auth-tabs button.active {
+      background: #d32f2f;
+      color: white;
+    }
+
+    .hero-boxes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .hero-box {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      color: white;
+      transition: transform 0.3s;
+    }
+
+    .hero-box:hover {
+      transform: translateY(-5px);
+    }
+
+    .hero-box h3 {
+      color: white;
+      margin-bottom: 10px;
+    }
+
+    .hero-box p {
+      opacity: 0.95;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .status-verified {
+      background: #c8e6c9;
+      color: #1b5e20;
+    }
+
+    .status-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status-rejected {
+      background: #ffcdd2;
+      color: #b71c1c;
+    }
+
+    .empty {
+      color: #999;
+      font-style: italic;
+      text-align: center;
+      padding: 20px;
+    }
+
+    footer {
+      background: #111;
+      color: white;
+      text-align: center;
+      padding: 16px;
+      margin-top: 30px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #eee;
+    }
+
+    .tabs button {
+      padding: 12px 20px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      color: #666;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .tabs button.active {
+      color: #d32f2f;
+      border-bottom-color: #d32f2f;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      header h1 {
+        font-size: 28px;
+      }
+
+      .auth-container {
+        margin: 20px 15px;
+        padding: 20px;
+      }
+
+      nav {
+        gap: 8px;
+      }
+
+      nav button {
+        padding: 8px 12px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🚨 Emergency Resource Allocator</h1>
+    <p>Find verified emergency services and resources in your area</p>
+  </header>
+
+  <div class="top-bar" id="topBar" style="display: none;">
+    <div class="user-info">
+      👤 <span id="currentUserDisplay"></span>
+    </div>
+    <button class="btn btn-red" onclick="logout()">Logout</button>
+  </div>
+
+  <nav id="mainNav" style="display: none;">
+    <button onclick="switchTab('search')" class="nav-btn active">🔎 Search Resources</button>
+    <button onclick="switchTab('myshop')" class="nav-btn" id="shopBtn" style="display: none;">🏪 My Shop</button>
+    <button onclick="switchTab('admin')" class="nav-btn" id="adminBtn" style="display: none;">🛡️ Admin Panel</button>
+  </nav>
+
+  <div class="container">
+
+    <!-- AUTHENTICATION SCREEN -->
+    <div id="authScreen" class="auth-container">
+      <h2 style="text-align: center; margin-bottom: 20px;">🚨 Emergency Resource Allocator</h2>
+      
+      <div class="auth-tabs">
+        <button class="active" onclick="switchAuthTab('login')">Login</button>
+        <button onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN TAB -->
+      <div id="loginTab" class="active">
+        <form onsubmit="handleLogin(event)">
+          <label>Email</label>
+          <input type="email" id="loginEmail" required>
+
+          <label>Password</label>
+          <input type="password" id="loginPassword" required>
+
+          <button type="submit" class="btn btn-red" style="width: 100%;">Login</button>
+        </form>
+        <p style="text-align: center; margin-top: 15px; font-size: 12px; color: #666;">
+          Demo account: user@test.com / pass123
+        </p>
+      </div>
+
+      <!-- REGISTER TAB -->
+      <div id="registerTab" style="display: none;">
+        <form onsubmit="handleRegister(event)">
+          <label>Full Name</label>
+          <input type="text" id="regName" required>
+
+          <label>Email</label>
+          <input type="email" id="regEmail" required>
+
+          <label>Password</label>
+          <input type="password" id="regPassword" required>
+
+          <label>I am a:</label>
+          <select id="regRole" required>
+            <option value="">Select your role</option>
+            <option value="customer">Customer (Find Resources)</option>
+            <option value="shop_owner">Shop/Business Owner</option>
+          </select>
+
+          <div id="shopOwnerFields" style="display: none;">
+            <label>Business Name</label>
+            <input type="text" id="regBusinessName">
+
+            <label>Business Category</label>
+            <select id="regBusinessCategory">
+              <option value="">Select category</option>
+              <option value="hospital">Hospital</option>
+              <option value="pharmacy">Pharmacy</option>
+              <option value="police">Police Station</option>
+              <option value="fire">Fire Station</option>
+              <option value="shelter">Shelter</option>
+              <option value="food">Food Service</option>
+              <option value="other">Other</option>
+            </select>
+
+            <label>Business Phone</label>
+            <input type="tel" id="regBusinessPhone">
+
+            <label>Business Address</label>
+            <input type="text" id="regBusinessAddress">
+
+            <hr style="margin: 20px 0; border: none; border-top: 2px solid #ddd;">
+            <h3 style="color: #d32f2f; margin-bottom: 15px;">📄 Required Documents</h3>
+
+            <label>Aadhar Card (Image/PDF)</label>
+            <input type="file" id="regAadharCard" accept=".pdf,.jpg,.jpeg,.png" required>
+            <small style="color: #666; display: block; margin-top: 5px;">PDF or Image file (JPG, PNG)</small>
+
+            <label>PAN Card (Image/PDF)</label>
+            <input type="file" id="regPanCard" accept=".pdf,.jpg,.jpeg,.png" required>
+            <small style="color: #666; display: block; margin-top: 5px;">PDF or Image file (JPG, PNG)</small>
+
+            <label>Shop License (Image/PDF)</label>
+            <input type="file" id="regShopLicense" accept=".pdf,.jpg,.jpeg,.png" required>
+            <small style="color: #666; display: block; margin-top: 5px;">PDF or Image file (JPG, PNG)</small>
+          </div>
+
+          <button type="submit" class="btn btn-green" style="width: 100%;">Create Account</button>
+        </form>
+      </div>
+
+      <div id="authMessage" class="alert" style="display: none; margin-top: 15px;"></div>
+    </div>
+
+    <!-- MAIN APP (Hidden until login) -->
+    <div id="mainApp" style="display: none;">
+
+      <!-- SEARCH/CUSTOMER DASHBOARD -->
+      <section id="search" class="section active">
+        <h2>🔎 Find Emergency Resources</h2>
+        
+        <div class="grid">
+          <div class="card">
+            <h3>Search Nearby Resources</h3>
+
+            <button class="btn btn-red" onclick="getLocation()">📍 Use My Current Location</button>
+
+            <label>Your Latitude</label>
+            <input type="text" id="userLat" placeholder="Latitude" readonly>
+
+            <label>Your Longitude</label>
+            <input type="text" id="userLng" placeholder="Longitude" readonly>
+
+            <label>Resource Category</label>
+            <select id="category">
+              <option value="hospital">Hospital</option>
+              <option value="pharmacy">Pharmacy</option>
+              <option value="police">Police Station</option>
+              <option value="fire">Fire Station</option>
+              <option value="shelter">Shelter</option>
+              <option value="food">Food Service</option>
+            </select>
+
+            <button class="btn btn-blue" onclick="findNearby()">🔎 Find Nearest</button>
+          </div>
+
+          <div class="card">
+            <h3>Search Results</h3>
+            <div id="results">
+              <p class="empty">No search yet. Use your location to find verified resources.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SHOP OWNER DASHBOARD -->
+      <section id="myshop" class="section" style="display: none;">
+        <h2>🏪 My Business Dashboard</h2>
+        
+        <div id="shopOwnerVerificationStatus" class="alert alert-warning" style="display: none;">
+          ⏳ Your business is pending admin verification. You'll be able to add resources once approved.
+        </div>
+
+        <div id="shopOwnerVerifiedStatus" class="alert alert-success" style="display: none;">
+          ✅ Your business is verified! You can now manage your resources.
+        </div>
+
+        <div id="shopOwnerRejectedStatus" class="alert alert-danger" style="display: none;">
+          ❌ Your business was rejected. Contact admin for details.
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>My Business Info</h3>
+            <div id="myBusinessInfo"></div>
+          </div>
+
+          <div class="card">
+            <h3>Add/Manage Resources</h3>
+            <form id="resourceForm" style="display: none;">
+              <label>Resource Name</label>
+              <input type="text" id="resourceName" required>
+
+              <label>Resource Type</label>
+              <select id="resourceType" required>
+                <option value="">Select type</option>
+                <option value="bed">Hospital Bed</option>
+                <option value="medicine">Medicine</option>
+                <option value="equipment">Medical Equipment</option>
+                <option value="food">Food</option>
+                <option value="shelter">Shelter</option>
+                <option value="other">Other</option>
+              </select>
+
+              <label>Quantity Available</label>
+              <input type="number" id="resourceQty" min="0" required>
+
+              <label>Description</label>
+              <textarea id="resourceDesc" rows="3"></textarea>
+
+              <button type="submit" class="btn btn-green">Add Resource</button>
+            </form>
+
+            <div id="noBusinessMsg" class="alert alert-info" style="display: none;">
+              ℹ️ Please wait for admin verification before adding resources.
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+          <h3>Available Resources</h3>
+          <div id="myResources"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN PANEL -->
+      <section id="admin" class="section" style="display: none;">
+        <h2>🛡️ Admin Control Panel</h2>
+
+        <div class="tabs">
+          <button class="active" onclick="switchAdminTab('pendingShops')">Pending Shop Owners</button>
+          <button onclick="switchAdminTab('verifiedShops')">Verified Shops</button>
+          <button onclick="switchAdminTab('allResources')">All Resources</button>
+        </div>
+
+        <!-- PENDING SHOPS -->
+        <div id="pendingShops" class="tab-content active">
+          <h3>Verify Shop Owners</h3>
+          <div id="pendingShopsList"></div>
+        </div>
+
+        <!-- VERIFIED SHOPS -->
+        <div id="verifiedShops" class="tab-content">
+          <h3>Verified Shops</h3>
+          <div id="verifiedShopsList"></div>
+        </div>
+
+        <!-- ALL RESOURCES -->
+        <div id="allResources" class="tab-content">
+          <h3>All Available Resources</h3>
+          <div id="allResourcesList"></div>
+        </div>
+      </section>
+
+    </div>
+
+
+  <footer>
+    <p>© 2026 Emergency Resource Allocator | Multi-User App with Admin Verification</p>
+  </footer>
+
+  <script>
+    // ========== DATA STRUCTURE ==========
+    // Users: { id, email, password, name, role, verified, businessInfo, createdAt }
+    // Resources: { id, ownerId, name, type, quantity, description, createdAt }
+
+    let currentUser = null;
+
+    // ========== INITIALIZATION ==========
+    function initializeApp() {
+      initializeStorage();
+      checkExistingLogin();
+    }
+
+    function initializeStorage() {
+      if (!localStorage.getItem("users")) {
+        localStorage.setItem("users", JSON.stringify([
+          { id: 1, email: "user@test.com", password: "pass123", name: "John Customer", role: "customer", verified: true, businessInfo: null, documents: null, createdAt: new Date().toISOString() },
+          { id: 2, email: "shop@test.com", password: "pass123", name: "Shop Owner 1", role: "shop_owner", verified: true, businessInfo: { businessName: "Sunrise Hospital", category: "hospital", phone: "555-1234", address: "123 Main St", lat: 40.7128, lng: -74.0060 }, documents: { aadharCard: { name: "aadhar.pdf", data: "data:text/plain;base64,QUFESEFSIENBUkQgLSBEZW1vIERvY3VtZW50" }, panCard: { name: "pan.pdf", data: "data:text/plain;base64,UEFOIENBUkQgLSBEZW1vIERvY3VtZW50" }, shopLicense: { name: "license.pdf", data: "data:text/plain;base64,U0hPUCBMSUNFTlNFIC0gRGVtbyBEb2N1bWVudA==" } }, createdAt: new Date().toISOString() },
+          { id: 3, email: "admin@test.com", password: "admin123", name: "Admin User", role: "admin", verified: true, businessInfo: null, documents: null, createdAt: new Date().toISOString() }
+        ]));
+      }
+      if (!localStorage.getItem("resources")) {
+        localStorage.setItem("resources", JSON.stringify([]));
+      }
+      if (!localStorage.getItem("nextUserId")) {
+        localStorage.setItem("nextUserId", "4");
+      }
+    }
+
+    function checkExistingLogin() {
+      const saved = localStorage.getItem("currentUser");
+      if (saved) {
+        currentUser = JSON.parse(saved);
+        showMainApp();
+      }
+    }
+
+    // ========== AUTHENTICATION ==========
+    function switchAuthTab(tab) {
+      document.getElementById("loginTab").style.display = tab === "login" ? "block" : "none";
+      document.getElementById("registerTab").style.display = tab === "register" ? "block" : "none";
+      
+      const buttons = document.querySelectorAll(".auth-tabs button");
+      buttons.forEach(b => b.classList.remove("active"));
+      event.target.classList.add("active");
+
+      clearAuthMessage();
+    }
+
+    // Show/hide shop owner fields based on role selection
+    document.addEventListener("DOMContentLoaded", function() {
+      const roleSelect = document.getElementById("regRole");
+      if (roleSelect) {
+        roleSelect.addEventListener("change", function() {
+          const shopFields = document.getElementById("shopOwnerFields");
+          if (this.value === "shop_owner") {
+            shopFields.style.display = "block";
+            document.getElementById("regBusinessName").required = true;
+            document.getElementById("regBusinessCategory").required = true;
+            document.getElementById("regBusinessPhone").required = true;
+            document.getElementById("regBusinessAddress").required = true;
+            document.getElementById("regAadharCard").required = true;
+            document.getElementById("regPanCard").required = true;
+            document.getElementById("regShopLicense").required = true;
+          } else {
+            shopFields.style.display = "none";
+            document.getElementById("regBusinessName").required = false;
+            document.getElementById("regBusinessCategory").required = false;
+            document.getElementById("regBusinessPhone").required = false;
+            document.getElementById("regBusinessAddress").required = false;
+            document.getElementById("regAadharCard").required = false;
+            document.getElementById("regPanCard").required = false;
+            document.getElementById("regShopLicense").required = false;
+          }
+        });
+      }
+    });
+
+    function handleLogin(event) {
+      event.preventDefault();
+      
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+      const user = users.find(u => u.email === email && u.password === password);
+
+      if (!user) {
+        showAuthMessage("Invalid email or password", "danger");
+        return;
+      }
+
+      currentUser = user;
+      localStorage.setItem("currentUser", JSON.stringify(user));
+      showMainApp();
+      showAuthMessage("", "");
+    }
+
+    function handleRegister(event) {
+      event.preventDefault();
+
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+      const role = document.getElementById("regRole").value;
+
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+      
+      if (users.find(u => u.email === email)) {
+        showAuthMessage("Email already registered!", "danger");
+        return;
+      }
+
+      const id = parseInt(localStorage.getItem("nextUserId"));
+      const newUser = { 
+        id, 
+        email, 
+        password, 
+        name, 
+        role, 
+        verified: role === "customer",
+        businessInfo: null,
+        documents: null,
+        createdAt: new Date().toISOString()
+      };
+
+      if (role === "shop_owner") {
+        const aadharFile = document.getElementById("regAadharCard").files[0];
+        const panFile = document.getElementById("regPanCard").files[0];
+        const licenseFile = document.getElementById("regShopLicense").files[0];
+
+        if (!aadharFile || !panFile || !licenseFile) {
+          showAuthMessage("Please upload all required documents!", "danger");
+          return;
+        }
+
+        // Convert files to base64 for storage
+        Promise.all([
+          fileToBase64(aadharFile),
+          fileToBase64(panFile),
+          fileToBase64(licenseFile)
+        ]).then(([aadharData, panData, licenseData]) => {
+          newUser.documents = {
+            aadharCard: { name: aadharFile.name, data: aadharData },
+            panCard: { name: panFile.name, data: panData },
+            shopLicense: { name: licenseFile.name, data: licenseData }
+          };
+
+          newUser.businessInfo = {
+            businessName: document.getElementById("regBusinessName").value,
+            category: document.getElementById("regBusinessCategory").value,
+            phone: document.getElementById("regBusinessPhone").value,
+            address: document.getElementById("regBusinessAddress").value,
+            lat: 0,
+            lng: 0
+          };
+
+          users.push(newUser);
+          localStorage.setItem("users", JSON.stringify(users));
+          localStorage.setItem("nextUserId", String(id + 1));
+
+          showAuthMessage("Account created! Admin will verify your documents. Please login.", "success");
+          setTimeout(() => switchAuthTab("login"), 2000);
+        }).catch(error => {
+          showAuthMessage("Error processing documents. Please try again.", "danger");
+        });
+      } else {
+        users.push(newUser);
+        localStorage.setItem("users", JSON.stringify(users));
+        localStorage.setItem("nextUserId", String(id + 1));
+
+        showAuthMessage("Account created! Please login.", "success");
+        setTimeout(() => switchAuthTab("login"), 1500);
+      }
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem("currentUser");
+      location.reload();
+    }
+
+    function showAuthMessage(msg, type) {
+      const msgDiv = document.getElementById("authMessage");
+      if (!msg) {
+        msgDiv.style.display = "none";
+        return;
+      }
+      msgDiv.textContent = msg;
+      msgDiv.className = "alert alert-" + type;
+      msgDiv.style.display = "block";
+    }
+
+    function clearAuthMessage() {
+      showAuthMessage("", "");
+    }
+
+    function showMainApp() {
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+      document.getElementById("topBar").style.display = "flex";
+      document.getElementById("mainNav").style.display = "flex";
+
+      updateUserDisplay();
+      setupRoleBasedUI();
+      loadDashboard();
+    }
+
+    function updateUserDisplay() {
+      const roleLabel = { "customer": "Customer", "shop_owner": "Shop Owner", "admin": "Admin" };
+      const role = roleLabel[currentUser.role] || currentUser.role;
+      document.getElementById("currentUserDisplay").textContent = `${currentUser.name} (${role})`;
+    }
+
+    function setupRoleBasedUI() {
+      const shopBtn = document.getElementById("shopBtn");
+      const adminBtn = document.getElementById("adminBtn");
+      
+      shopBtn.style.display = currentUser.role === "shop_owner" ? "inline-block" : "none";
+      adminBtn.style.display = currentUser.role === "admin" ? "inline-block" : "none";
+    }
+
+    // ========== NAVIGATION ==========
+    function switchTab(tab) {
+      const sections = document.querySelectorAll(".section");
+      sections.forEach(s => s.style.display = "none");
+      document.getElementById(tab).style.display = "block";
+
+      const navBtns = document.querySelectorAll(".nav-btn");
+      navBtns.forEach(b => b.classList.remove("active"));
+      event.target.classList.add("active");
+
+      if (tab === "myshop") loadShopDashboard();
+      if (tab === "admin") loadAdminPanel();
+    }
+
+    function switchAdminTab(tab) {
+      const contents = document.querySelectorAll(".tab-content");
+      contents.forEach(c => c.classList.remove("active"));
+      document.getElementById(tab).classList.add("active");
+
+      const buttons = event.currentTarget.parentElement.querySelectorAll("button");
+      buttons.forEach(b => b.classList.remove("active"));
+      event.target.classList.add("active");
+
+      if (tab === "pendingShops") loadPendingShops();
+      if (tab === "verifiedShops") loadVerifiedShops();
+      if (tab === "allResources") loadAllResources();
+    }
+
+    // ========== LOCATION & SEARCH ==========
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          position => {
+            document.getElementById("userLat").value = position.coords.latitude.toFixed(4);
+            document.getElementById("userLng").value = position.coords.longitude.toFixed(4);
+          },
+          () => alert("Unable to get your location.")
+        );
+      } else {
+        alert("Geolocation not supported.");
+      }
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+    }
+
+    function findNearby() {
+      const userLat = parseFloat(document.getElementById("userLat").value);
+      const userLng = parseFloat(document.getElementById("userLng").value);
+      const category = document.getElementById("category").value;
+      const resultsDiv = document.getElementById("results");
+
+      if (isNaN(userLat) || isNaN(userLng)) {
+        resultsDiv.innerHTML = '<div class="alert alert-danger">Please use your current location first.</div>';
+        return;
+      }
+
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+      const resources = JSON.parse(localStorage.getItem("resources")) || [];
+
+      const verifiedShops = users.filter(u => u.role === "shop_owner" && u.verified && u.businessInfo && u.businessInfo.category === category);
+
+      const shopResources = verifiedShops.map(shop => {
+        const shopResources = resources.filter(r => r.ownerId === shop.id);
+        return {
+          shop: shop.businessInfo,
+          shopName: shop.name,
+          resources: shopResources,
+          distance: calculateDistance(userLat, userLng, shop.businessInfo.lat, shop.businessInfo.lng)
+        };
+      }).sort((a, b) => a.distance - b.distance).slice(0, 10);
+
+      if (shopResources.length === 0) {
+        resultsDiv.innerHTML = '<p class="empty">No verified resources found in this category.</p>';
+        return;
+      }
+
+      resultsDiv.innerHTML = shopResources.map(item => `
+        <div class="result-card">
+          <h3>${item.shop.businessName}</h3>
+          <p><strong>Category:</strong> ${item.shop.category}</p>
+          <p><strong>Address:</strong> ${item.shop.address}</p>
+          <p><strong>Phone:</strong> ${item.shop.phone}</p>
+          <p><strong>Distance:</strong> ${item.distance.toFixed(2)} km</p>
+          <p><strong>Status:</strong> <span class="status-badge status-verified">✅ Verified</span></p>
+          ${item.resources.length > 0 ? `
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #ddd;">
+              <strong>Available Resources:</strong>
+              <ul style="margin: 8px 0 0 20px;">
+                ${item.resources.map(r => `<li>${r.name} (${r.quantity} available)</li>`).join("")}
+              </ul>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+    }
+
+    // ========== SHOP OWNER DASHBOARD ==========
+    function loadDashboard() {
+      if (currentUser.role === "customer") {
+        switchTab("search");
+      } else if (currentUser.role === "shop_owner") {
+        switchTab("myshop");
+      } else if (currentUser.role === "admin") {
+        switchTab("admin");
+      }
+    }
+
+    function loadShopDashboard() {
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+      const shopUser = users.find(u => u.id === currentUser.id);
+
+      if (!shopUser) return;
+
+      const isVerified = shopUser.verified;
+      const info = shopUser.businessInfo;
+      const hasDocuments = shopUser.documents && (shopUser.documents.aadharCard || shopUser.documents.panCard || shopUser.documents.shopLicense);
+
+      document.getElementById("shopOwnerVerificationStatus").style.display = isVerified ? "none" : "block";
+      document.getElementById("shopOwnerVerifiedStatus").style.display = isVerified ? "block" : "none";
+      document.getElementById("shopOwnerRejectedStatus").style.display = "none";
+      document.getElementById("resourceForm").style.display = isVerified ? "block" : "none";
+      document.getElementById("noBusinessMsg").style.display = isVerified ? "none" : "block";
+
+      let docStatus = "<p style='color: #666; font-size: 14px;'>No documents submitted yet.</p>";
+      if (hasDocuments) {
+        docStatus = `
+          <div style="background: #e8f5e9; padding: 10px; border-radius: 8px; margin-top: 10px;">
+            <p style="margin: 5px 0;"><strong>✅ Aadhar Card:</strong> Submitted</p>
+            <p style="margin: 5px 0;"><strong>✅ PAN Card:</strong> Submitted</p>
+            <p style="margin: 5px 0;"><strong>✅ Shop License:</strong> Submitted</p>
+            <p style="margin-top: 10px; color: #1b5e20; font-size: 13px;">📋 Documents are under admin review</p>
+          </div>
+        `;
+      }
+
+      document.getElementById("myBusinessInfo").innerHTML = `
+        <p><strong>Business Name:</strong> ${info.businessName}</p>
+        <p><strong>Category:</strong> ${info.category}</p>
+        <p><strong>Phone:</strong> ${info.phone}</p>
+        <p><strong>Address:</strong> ${info.address}</p>
+        <p style="margin-top: 12px;"><strong>Verification Status:</strong> ${isVerified ? '<span class="status-badge status-verified">✅ Verified</span>' : '<span class="status-badge status-pending">⏳ Pending Verification</span>'}</p>
+        <p style="margin-top: 12px;"><strong>Documents:</strong></p>
+        ${docStatus}
+      `;
+
+      loadMyResources();
+
+      if (isVerified && !document.getElementById("resourceForm").hasListener) {
+        document.getElementById("resourceForm").addEventListener("submit", addResource);
+        document.getElementById("resourceForm").hasListener = true;
+      }
+    }
+
+    function addResource(event) {
+      event.preventDefault();
+
+      const resources = JSON.parse(localStorage.getItem("resources")) || [];
+      const newResource = {
+        id: Date.now(),
+        ownerId: currentUser.id,
+        name: document.getElementById("resourceName").value,
+        type: document.getElementById("resourceType").value,
+        quantity: parseInt(document.getElementById("resourceQty").value),
+        description: document.getElementById("resourceDesc").value,
+        createdAt: new Date().toISOString()
+      };
+
+      resources.push(newResource);
+      localStorage.setItem("resources", JSON.stringify(resources));
+
+      alert("Resource added successfully!");
+      document.getElementById("resourceForm").reset();
+      loadMyResources();
+    }
+
+    function loadMyResources() {
+      const resources = JSON.parse(localStorage.getItem("resources")) || [];
+      const myResources = resources.filter(r => r.ownerId === currentUser.id);
+
+      const container = document.getElementById("myResources");
+      if (myResources.length === 0) {
+        container.innerHTML = '<p class="empty">No resources added yet.</p>';
+        return;
+      }
+
+      container.innerHTML = myResources.map(r => `
+        <div class="result-card">
+          <h3>${r.name}</h3>
+          <p><strong>Type:</strong> ${r.type}</p>
+          <p><strong>Quantity:</strong> ${r.quantity}</p>
+          <p><strong>Description:</strong> ${r.description || "N/A"}</p>
+          <button class="btn btn-red" onclick="deleteResource(${r.id})">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    function deleteResource(id) {
+      if (!confirm("Delete this resource?")) return;
+      let resources = JSON.parse(localStorage.getItem("resources")) || [];
+      resources = resources.filter(r => r.id !== id);
+      localStorage.setItem("resources", JSON.stringify(resources));
+      loadMyResources();
+    }
+
+    // ========== ADMIN PANEL ==========
+    function loadAdminPanel() {
+      loadPendingShops();
+    }
+
+    function loadPendingShops() {
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+      const pending = users.filter(u => u.role === "shop_owner" && !u.verified);
+
+      const container = document.getElementById("pendingShopsList");
+      if (pending.length === 0) {
+        container.innerHTML = '<p class="empty">No pending shop owners.</p>';
+        return;
+      }
+
+      container.innerHTML = pending.map(u => `
+        <div class="result-card">
+          <h3>${u.businessInfo.businessName}</h3>
+          <p><strong>Owner:</strong> ${u.name}</p>
+          <p><strong>Email:</strong> ${u.email}</p>
+          <p><strong>Category:</strong> ${u.businessInfo.category}</p>
+          <p><strong>Phone:</strong> ${u.businessInfo.phone}</p>
+          <p><strong>Address:</strong> ${u.businessInfo.address}</p>
+
+          <div style="margin-top: 15px; padding-top: 15px; border-top: 2px solid #ddd;">
+            <h4 style="color: #d32f2f; margin-bottom: 10px;">📄 Submitted Documents:</h4>
+            
+            ${u.documents ? `
+              <div style="background: #f5f5f5; padding: 12px; border-radius: 8px; margin-bottom: 12px;">
+                <p style="margin-bottom: 8px;">
+                  <strong>✓ Aadhar Card:</strong>
+                  <button class="btn btn-blue" style="padding: 6px 12px; font-size: 12px; margin-left: 10px;" onclick="viewDocument('${u.id}', 'aadharCard')">View</button>
+                </p>
+                <p style="margin-bottom: 8px;">
+                  <strong>✓ PAN Card:</strong>
+                  <button class="btn btn-blue" style="padding: 6px 12px; font-size: 12px; margin-left: 10px;" onclick="viewDocument('${u.id}', 'panCard')">View</button>
+                </p>
+                <p>
+                  <strong>✓ Shop License:</strong>
+                  <button class="btn btn-blue" style="padding: 6px 12px; font-size: 12px; margin-left: 10px;" onclick="viewDocument('${u.id}', 'shopLicense')">View</button>
+                </p>
+              </div>
+            ` : `<p class="alert alert-danger">⚠️ No documents submitted</p>`}
+          </div>
+
+          <button class="btn btn-green" onclick="adminVerifyShop(${u.id})">✅ Verify & Approve</button>
+          <button class="btn btn-red" onclick="adminRejectShop(${u.id})">❌ Reject</button>
+        </div>
+      `).join("");
+    }
+
+    function viewDocument(userId, docType) {
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+      const user = users.find(u => u.id === parseInt(userId));
+
+      if (!user || !user.documents) {
+        alert("Document not found");
+        return;
+      }
+
+      const docData = user.documents[docType];
+      if (!docData) {
+        alert("Document not found");
+        return;
+      }
+
+      // Open document in new tab
+      window.open(docData.data, "_blank");
+    }
+
+    function loadVerifiedShops() {
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+      const verified = users.filter(u => u.role === "shop_owner" && u.verified);
+
+      const container = document.getElementById("verifiedShopsList");
+      if (verified.length === 0) {
+        container.innerHTML = '<p class="empty">No verified shops yet.</p>';
+        return;
+      }
+
+      container.innerHTML = verified.map(u => `
+        <div class="result-card">
+          <h3>${u.businessInfo.businessName}</h3>
+          <p><strong>Owner:</strong> ${u.name}</p>
+          <p><strong>Email:</strong> ${u.email}</p>
+          <p><strong>Category:</strong> ${u.businessInfo.category}</p>
+          <p><strong>Phone:</strong> ${u.businessInfo.phone}</p>
+          <p><strong>Address:</strong> ${u.businessInfo.address}</p>
+          <p style="margin-top: 10px;">
+            <span class="status-badge status-verified">✅ Verified</span>
+            ${u.documents ? '<span class="status-badge" style="background: #c8d9e6; color: #0d47a1; margin-left: 8px;">📄 Documents Verified</span>' : ''}
+          </p>
+        </div>
+      `).join("");
+    }
+
+    function loadAllResources() {
+      const resources = JSON.parse(localStorage.getItem("resources")) || [];
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+
+      const container = document.getElementById("allResourcesList");
+      if (resources.length === 0) {
+        container.innerHTML = '<p class="empty">No resources available.</p>';
+        return;
+      }
+
+      container.innerHTML = resources.map(r => {
+        const owner = users.find(u => u.id === r.ownerId);
+        return `
+          <div class="result-card">
+            <h3>${r.name}</h3>
+            <p><strong>Type:</strong> ${r.type}</p>
+            <p><strong>Quantity:</strong> ${r.quantity}</p>
+            <p><strong>From:</strong> ${owner ? owner.businessInfo.businessName : "Unknown"}</p>
+            <p><strong>Description:</strong> ${r.description || "N/A"}</p>
+            <p><strong>Added:</strong> ${new Date(r.createdAt).toLocaleDateString()}</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function adminVerifyShop(userId) {
+      if (!confirm("Verify this shop owner?")) return;
+
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      users = users.map(u => {
+        if (u.id === userId) u.verified = true;
+        return u;
+      });
+      localStorage.setItem("users", JSON.stringify(users));
+
+      alert("Shop verified successfully!");
+      loadPendingShops();
+      loadVerifiedShops();
+    }
+
+    function adminRejectShop(userId) {
+      if (!confirm("Reject this shop owner?")) return;
+
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      users = users.filter(u => u.id !== userId);
+      localStorage.setItem("users", JSON.stringify(users));
+
+      alert("Shop rejected!");
+      loadPendingShops();
+    }
+
+    // ========== START APP ==========
+    initializeApp();
+  </script>
+</body>
+</html>
